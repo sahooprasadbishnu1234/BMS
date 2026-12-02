@@ -75,7 +75,9 @@ async function bootstrap() {
     .build();
 
   const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('api/docs', app, document);
+  SwaggerModule.setup('docs', app, document, {
+  useGlobalPrefix: true,
+});
 
   const port = process.env.PORT || 4000;
   await app.listen(port);
