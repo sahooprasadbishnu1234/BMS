@@ -1,3 +1,4 @@
+
 import { NestFactory } from '@nestjs/core';
 import { AppModule } from './app.module';
 import { ValidationPipe, Logger } from '@nestjs/common';
@@ -12,29 +13,29 @@ async function bootstrap() {
   app.use(json({ limit: '50mb' }));
   app.use(urlencoded({ extended: true, limit: '50mb' }));
 
+  // Global API prefix
   app.setGlobalPrefix('api/v1');
 
-  const configuredOrigins = (process.env.FRONTEND_URL || 'http://localhost:5173')
+  // CORS configuration
+  const configuredOrigins = (
+    process.env.FRONTEND_URL || 'http://localhost:5173'
+  )
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
 
   app.enableCors({
     origin: (origin, callback) => {
-      // Allow requests with no origin (like mobile apps, curl, server-to-server)
       if (!origin) return callback(null, true);
 
-      // Allow configured origins
       if (configuredOrigins.includes(origin)) {
         return callback(null, true);
       }
 
-      // Allow any localhost or 127.0.0.1 origin (any port)
       if (/^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin)) {
         return callback(null, true);
       }
 
-      // In non-production, allow all
       if (process.env.NODE_ENV !== 'production') {
         return callback(null, true);
       }
@@ -54,6 +55,7 @@ async function bootstrap() {
     ],
   });
 
+  // Validation
   app.useGlobalPipes(
     new ValidationPipe({
       whitelist: true,
@@ -64,7 +66,7 @@ async function bootstrap() {
 
   app.useGlobalFilters(new AllExceptionsFilter());
 
-  // Swagger Documentation Setup
+  // Swagger configuration
   const config = new DocumentBuilder()
     .setTitle('Enterprise Banking Management System (BMS) API')
     .setDescription(
@@ -75,14 +77,17 @@ async function bootstrap() {
     .build();
 
   const document = SwaggerModule.createDocument(app, config);
-  SwaggerModule.setup('docs', app, document, {
-  useGlobalPrefix: true,
-});
 
+  // Explicit Swagger route
+  SwaggerModule.setup('api/v1/docs', app, document);
+
+  // Start server
   const port = process.env.PORT || 4000;
-  await app.listen(port);
-  logger.log(`🚀 BMS Banking Core API is running on: http://localhost:${port}/api/v1`);
-  logger.log(`📚 Swagger OpenAPI Documentation available at: http://localhost:${port}/api/docs`);
+
+  await app.listen(port, '0.0.0.0');
+
+  logger.log(`BMS Banking Core API running on port ${port}`);
+  logger.log(`Swagger documentation: /api/v1/docs`);
 }
 
 bootstrap();
